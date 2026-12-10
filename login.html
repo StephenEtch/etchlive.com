@@ -70,6 +70,12 @@
       <button type="submit" class="btn btn-primary btn-full" id="signupBtn">Create Account</button>
     </form>
 
+    <!-- Google sign-in (shown only when the Google provider is enabled in Supabase) -->
+    <div id="googleWrap" hidden style="margin-top:16px;">
+      <div style="text-align:center; opacity:.6; font-size:13px; margin-bottom:12px;">or</div>
+      <button type="button" class="btn btn-full" id="googleBtn" style="background:#fff; color:#1f1f1f; border:1px solid #dadce0;">Continue with Google</button>
+    </div>
+
     <!-- Forgot Password form -->
     <form id="forgotForm" style="display:none;">
       <h1>Reset Password</h1>
@@ -106,6 +112,19 @@
 
   // If already logged in, go to dashboard
   getSession().then(s => { if (s) window.location.href = redirect; });
+
+  // ── Google sign-in ──
+  fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_ANON } })
+    .then(r => r.json())
+    .then(s => { if (s && s.external && s.external.google) document.getElementById('googleWrap').hidden = false; })
+    .catch(() => {});
+  document.getElementById('googleBtn').addEventListener('click', async () => {
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + '/login.html?redirect=' + encodeURIComponent(redirect) }
+    });
+    if (error) showAlert(error.message, 'error');
+  });
 
   // ── Helpers ──
   function showAlert(msg, type) {
